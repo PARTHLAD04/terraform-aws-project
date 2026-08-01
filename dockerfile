@@ -7,6 +7,7 @@ COPY . .
 
 RUN pip install Django==6.0.7
 RUN pip install PyMySQL
+RUN pip install python-dotenv
 
 EXPOSE 8000
 

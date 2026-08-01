@@ -1,6 +1,27 @@
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "6.56.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = "us-east-1"
+}
+
+data "terraform_remote_state" "vpc" {
+  backend = "local"
+
+  config = {
+    path = "../vpc-module/terraform.tfstate"
+  }
+}
 
 resource "aws_security_group" "my-sg" {
-  vpc_id = aws_vpc.my-vpc.id
+  name   = "my-security-group"
+  vpc_id = data.terraform_remote_state.vpc.outputs.vpc_id
 
   ingress {
     from_port   = 80
@@ -29,8 +50,8 @@ resource "aws_security_group" "my-sg" {
 }
 
 resource "aws_security_group" "alb-sg" {
-  vpc_id = aws_vpc.my-vpc.id
-
+  name   = "alb-security-group"
+  vpc_id = data.terraform_remote_state.vpc.outputs.vpc_id
   ingress {
     from_port   = 80
     to_port     = 80
@@ -50,11 +71,11 @@ resource "aws_security_group" "alb-sg" {
   }
 }
 
-# 3. Create a Security Group to control traffic to the database
+
 resource "aws_security_group" "rds-sg" {
   name        = "rds-security-group"
   description = "Allow inbound database traffic"
-  vpc_id      = aws_vpc.my-vpc.id
+  vpc_id      = data.terraform_remote_state.vpc.outputs.vpc_id
 
   # Inbound rule: Allow PostgreSQL traffic (Port 5432) from a web/app security group
   ingress {
@@ -62,7 +83,7 @@ resource "aws_security_group" "rds-sg" {
     from_port       = 3306
     to_port         = 3306
     protocol        = "tcp"
-    cidr_blocks = [ "0.0.0.0/0"]
+    cidr_blocks     = ["0.0.0.0/0"]
     security_groups = [aws_security_group.my-sg.id] # Replace with your App/Web EC2 Security Group ID
   }
 
@@ -73,6 +94,20 @@ resource "aws_security_group" "rds-sg" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
+
+  tags = {
+    Name = "rds-sg"
+  }
+}
+
+output "rds-sg-id" {
+  value = aws_security_group.rds-sg.id
+}
+output "alb-sg-id" {
+  value = aws_security_group.alb-sg.id
+}
+output "my-sg-id" {
+  value = aws_security_group.my-sg.id
 }
 
 

@@ -2,6 +2,7 @@ variable "subnets_map" {
   type = map(object({
     cidr_block = string
     az         = string
+    public = bool
   }))
 
   default = {
@@ -17,5 +18,7 @@ variable "subnets_map" {
     }
   }
 }
+
+
 
 

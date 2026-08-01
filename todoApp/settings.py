@@ -10,7 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/2.2/ref/settings/
 """
 
+from dotenv import load_dotenv
 import os
+
+load_dotenv()
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -77,10 +80,10 @@ WSGI_APPLICATION = 'todoApp.wsgi.application'
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql",
-        "NAME": "todo_db",
-        "USER": "parth",
-        "PASSWORD": "parth123",
-        "HOST": "mysql-db",
+        "NAME": "myappdb",
+        "USER": "admin",
+        "PASSWORD": "adminqwerty",
+        "HOST": os.getenv("DB_HOST"),
         "PORT": "3306",
     }
 }
