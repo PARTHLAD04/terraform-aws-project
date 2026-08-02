@@ -11,36 +11,42 @@ provider "aws" {
   region = "us-east-1"
 }
 
-data "terraform_remote_state" "security" {
-  backend = "local"
-
-  config = {
-    path = "../security-module/terraform.tfstate"
+data "aws_security_group" "sg" {
+  tags = {
+    Name = "alb-sg"
   }
 }
 
-data "terraform_remote_state" "instance" {
-  backend = "local"
-
-  config = {
-    path = "../ec2-module/terraform.tfstate"
+data "aws_vpc" "vpc" {
+  tags = {
+    Name = "my-vpc"
   }
 }
 
-data "terraform_remote_state" "vpc" {
-  backend = "local"
-
-  config = {
-    path = "../vpc-module/terraform.tfstate"
+data "aws_subnets" "subnets" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.vpc.id]
   }
+}
+
+data "aws_instances" "instances" {
+  filter {
+    name   = "tag:EVN"
+    values = ["my-server"]
+  }
+}
+
+output "name" {
+  value = data.aws_instances.instances.ids
 }
 
 resource "aws_lb" "my-alb" {
   name               = "example-alb"
   internal           = false
   load_balancer_type = "application"
-  security_groups    = [data.terraform_remote_state.security.outputs.alb-sg-id]
-  subnets            = data.terraform_remote_state.vpc.outputs.public-subnet-id
+  security_groups    = [data.aws_security_group.sg.id]
+  subnets            = data.aws_subnets.subnets.ids
 
   enable_deletion_protection = false
 
@@ -54,7 +60,7 @@ resource "aws_lb_target_group" "my-tg" {
   name        = "example-tg"
   port        = 80
   protocol    = "HTTP"
-  vpc_id      = data.terraform_remote_state.vpc.outputs.vpc_id
+  vpc_id      = data.aws_vpc.vpc.id
   target_type = "instance"
 
   health_check {
@@ -85,8 +91,8 @@ resource "aws_lb_listener" "http" {
 
 resource "aws_lb_target_group_attachment" "tg_attachment" {
 
-  for_each         = data.terraform_remote_state.instance.outputs.instance-id
+ count = length(data.aws_instances.instances.ids)
   target_group_arn = aws_lb_target_group.my-tg.arn
-  target_id        = data.terraform_remote_state.instance.outputs.instance-id[each.key]
+  target_id        = data.aws_instances.instances.ids[count.index]
   port             = 80
 }

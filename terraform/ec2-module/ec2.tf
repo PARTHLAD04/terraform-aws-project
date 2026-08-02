@@ -11,30 +11,34 @@ provider "aws" {
   region = "us-east-1"
 }
 
-data "terraform_remote_state" "security" {
-  backend = "local"
-
-  config = {
-    path = "../security-module/terraform.tfstate"
+data "aws_vpc" "vpc" {
+  tags = {
+    Name = "my-vpc"
   }
 }
 
-data "terraform_remote_state" "vpc" {
-  backend = "local"
+data "aws_subnets" "subnets" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.vpc.id]
+  }
+}
 
-  config = {
-    path = "../vpc-module/terraform.tfstate"
+data "aws_security_group" "sg" {
+  tags = {
+    Name = "my-sg"
   }
 }
 
 resource "aws_instance" "main" {
 
-  for_each                    = data.terraform_remote_state.vpc.outputs.public-id
+  count = 2
+
   ami                         = "ami-004f790b835b26145"
   instance_type               = "t3.micro"
   key_name                    = "user"
-  subnet_id                   = data.terraform_remote_state.vpc.outputs.public-id[each.key]
-  security_groups             = [data.terraform_remote_state.security.outputs.my-sg-id]
+  subnet_id                   = data.aws_subnets.subnets.ids[count.index]
+  security_groups             = [data.aws_security_group.sg.id]
   associate_public_ip_address = true
 
   user_data = <<-EOF
@@ -48,13 +52,14 @@ resource "aws_instance" "main" {
              EOF
 
   tags = {
-    Name = "my-server-${each.key}"
+    Name = "my-server-${count.index}",
+    EVN  = "my-server"
   }
 }
 
 output "instance-id" {
   value = {
-    for key, instance in aws_instance.main:
+    for key, instance in aws_instance.main :
     key => instance.id
   }
 }
