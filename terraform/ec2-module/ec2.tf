@@ -48,7 +48,7 @@ resource "aws_instance" "main" {
              sudo systemctl enable docker
              sudo systemctl start docker
              sudo docker pull parth3570/django-todo-demo:v5
-             sudo docker run -d --name django-server -p 80:8000 --restart unless-stopped parth3570/django-todo-demo:lastest
+             sudo docker run -d -e DB_HOST=mysql-db.c4toskiaohpp.us-east-1.rds.amazonaws.com --name django-server -p 80:8000 --restart unless-stopped parth3570/django-todo-demo:lastest
              EOF
 
   tags = {
