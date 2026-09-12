@@ -2,6 +2,14 @@
 A simple todo app built with django
 
 ![todo App](https://raw.githubusercontent.com/shreys7/django-todo/develop/staticfiles/todoApp.png)
+
+### Project Overview
+Throughout this project, you will find several key components:
+- **Django Application**: A simple web-based ToDo app to manage tasks.
+- **Docker Support**: Containerization configuration (`dockerfile`) to easily build and deploy the app.
+- **Terraform Infrastructure**: AWS Infrastructure as Code (`terraform/` directory) with modules for provisioning VPCs, EC2 instances, Load Balancers, Security Groups, and Databases.
+- **Data Fixtures**: Initial database load configuration (`data.json`) to seed the database.
+
 ### Setup
 To get this repository, run the following command inside your git enabled terminal
 ```bash
